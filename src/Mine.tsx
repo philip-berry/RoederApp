@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Chart } from './Chart';
+import { WeeklyChart } from './WeeklyChart';
 import {
-  byMonth, describeLb, describePct, formatDay, latestFriday, pctLost, weighed, weightRequired, type CheckIn,
+  byMonth, byWeek, describeLb, describePct, formatDay, formatTime, latestFriday, pctLost, weighed, weightRequired, type CheckIn,
 } from './progress';
 import { messageOf, saveCheckIn, type Profile } from './supabase';
 
@@ -53,14 +54,27 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
           <div><dt>Latest weight</dt><dd>{now.toFixed(1)} lb</dd></div>
         </dl>
 
+        <h3>Weight (lb)</h3>
         <div className="toggle" role="group" aria-label="Show progress by">
           <button aria-pressed={view === 'daily'} onClick={() => setView('daily')}>Daily</button>
           <button aria-pressed={view === 'monthly'} onClick={() => setView('monthly')}>Monthly</button>
         </div>
 
         {view === 'daily' ? (
-          <>
-            <Chart points={points} label={(d) => formatDay(d, { month: 'short', day: 'numeric' })} />
+          <Chart points={points} label={(d) => formatDay(d, { month: 'short', day: 'numeric' })} />
+        ) : (
+          <Chart
+            points={months.map((m) => ({ date: `${m.month}-01`, weight: m.weight }))}
+            label={(d) => formatDay(d, { month: 'short', year: 'numeric' })}
+          />
+        )}
+
+        <h3>Change each week (lb)</h3>
+        <p className="lede">From one Friday weigh-in to the next.</p>
+        <WeeklyChart weeks={byWeek(points)} />
+
+        <h3>{view === 'daily' ? 'Every check-in' : 'Month by month'}</h3>
+        {view === 'daily' ? (
             <div className="scroll">
               <table>
                 <thead><tr><th>Day</th><th className="num">Weight</th><th>Note</th><th /></tr></thead>
@@ -68,7 +82,9 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
                   {checkIns.map((c) => (
                     <tr key={c.check_date}>
                       <td>{formatDay(c.check_date, SHORT)}</td>
-                      <td className="num">{c.weight_lb === null ? '–' : `${Number(c.weight_lb).toFixed(1)} lb`}</td>
+                      <td className="num">{c.weight_lb === null ? '–' : `${Number(c.weight_lb).toFixed(1)} lb`}
+                        {c.weighed_at && <small>{formatTime(c.weighed_at)}</small>}
+                      </td>
                       <td className="note">{c.note}</td>
                       <td>
                         <button className="quiet" aria-label={`Edit ${formatDay(c.check_date, LONG)}`} onClick={() => edit(c.check_date)}>
@@ -80,13 +96,7 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
                 </tbody>
               </table>
             </div>
-          </>
         ) : (
-          <>
-            <Chart
-              points={months.map((m) => ({ date: `${m.month}-01`, weight: m.weight }))}
-              label={(d) => formatDay(d, { month: 'short', year: 'numeric' })}
-            />
             <div className="scroll">
               <table>
                 <thead><tr><th>Month</th><th className="num">Weight</th><th>Pounds</th><th>Percent</th></tr></thead>
@@ -102,7 +112,6 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
                 </tbody>
               </table>
             </div>
-          </>
         )}
       </section>
     </>
@@ -114,6 +123,7 @@ type FormProps = Omit<Props, 'due'> & { day: string; onPickDay: (d: string) => v
 function CheckInForm({ day, today, profile, checkIns, onPickDay, onSaved }: FormProps) {
   const existing = checkIns.find((c) => c.check_date === day);
   const [weight, setWeight] = useState(existing?.weight_lb?.toString() ?? '');
+  const [time, setTime] = useState(existing?.weighed_at?.slice(0, 5) ?? '');
   const [note, setNote] = useState(existing?.note ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -137,6 +147,7 @@ function CheckInForm({ day, today, profile, checkIns, onPickDay, onSaved }: Form
       await saveCheckIn(profile.id, {
         check_date: day,
         weight_lb: weight === '' ? null : Number(weight),
+        weighed_at: weight === '' ? null : time || null,
         note: note.trim() || null,
       });
       await onSaved();
@@ -179,6 +190,16 @@ function CheckInForm({ day, today, profile, checkIns, onPickDay, onSaved }: Form
           onChange={(e) => setWeight(e.target.value)}
         />
         {required && <small>{why}</small>}
+      </label>
+      <label>
+        Time of weigh-in, optional
+        <input
+          className="time"
+          type="time"
+          disabled={weight === ''}
+          value={weight === '' ? '' : time}
+          onChange={(e) => setTime(e.target.value)}
+        />
       </label>
       <label>
         Note, optional

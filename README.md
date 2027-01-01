@@ -6,8 +6,8 @@ React + TypeScript (Vite) in the browser, Supabase for login and data.
 
 ## Rules
 
-- **Family page:** percent of starting weight lost, in total and this month, and whether each person has weighed in this week. Never pounds, because pounds lost ÷ percent lost gives away the starting weight.
-- **My check-in:** a daily check-in where weight is optional.
+- **Dashboard:** everyone's first and last name, with percent of starting weight lost or gained, in total and this month, and whether each person has weighed in this week. Never pounds, because pounds lost ÷ percent lost gives away the starting weight.
+- **Tracking:** a daily check-in with optional weight, time of weigh-in and note, plus private charts of weight and weekly change.
 - **Fridays, from January 1, 2027:** a weight is required. If you miss one, your next check-in requires it.
 - **Joining:** anyone can create a login, but nobody sees the family or joins it without the family code.
 
@@ -18,12 +18,13 @@ The database enforces all of this, not just the screens. See `supabase/migration
 ## Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com/dashboard).
-2. Open **SQL Editor**, paste in `supabase/migrations/20270101000000_weigh_in.sql`, and run it once. (Or use the CLI: `npx supabase link`, then `npx supabase db push`.)
+2. Open **SQL Editor**, then paste in and run each file in `supabase/migrations`, once each, in filename order. (Or use the CLI: `npx supabase link`, then `npx supabase db push`.)
 3. In the SQL Editor, get your family code: `select join_code from family_settings;`
    To choose your own, in capitals: `update family_settings set join_code = 'SOMETHING-HARD-TO-GUESS';`
 4. In the **Authentication** settings:
    - Set the Site URL to the address where the app will live.
-   - Supabase's built-in email only delivers to members of your Supabase organization. Either turn off **Confirm email** (the family code still keeps strangers out), or connect your own SMTP provider. "Forgot password?" emails need SMTP either way.
+   - Connect an SMTP provider (Resend, Postmark and similar). Password-reset emails need it: Supabase's built-in email only delivers to members of your Supabase organization.
+   - Until SMTP is connected, turn off **Confirm email**, or nobody else can finish signing up. The family code still keeps strangers out.
 
 ## Run it
 

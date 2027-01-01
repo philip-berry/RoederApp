@@ -92,10 +92,10 @@ function Member() {
         <span className="brand">Roeder Weigh-In</span>
         <nav aria-label="Main">
           <button aria-current={tab === 'family' ? 'page' : undefined} onClick={() => setTab('family')}>
-            Family
+            Dashboard
           </button>
           <button aria-current={tab === 'mine' ? 'page' : undefined} onClick={() => setTab('mine')}>
-            My check-in
+            Tracking
           </button>
         </nav>
         <button className="quiet" onClick={signOut}>Sign out</button>

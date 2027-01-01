@@ -6,6 +6,7 @@
   --line: #cbd8d4;
   --accent: #00806a;
   --on-accent: #ffffff;
+  --gained: #c8571b;
   --track: #dde7e4;
   --friday: #f5b82e;
   --friday-wash: #fff4d6;
@@ -24,6 +25,7 @@
     --line: #2c443f;
     --accent: #2fa58f;
     --on-accent: #06120f;
+    --gained: #d9692c;
     --track: #203833;
     --friday-wash: #33290d;
     --error: #ff8a80;
@@ -34,6 +36,8 @@ body { margin: 0; }
 h1, h2, p, dl, dd, ol { margin: 0; padding: 0; }
 h1 { font-size: 1.75rem; line-height: 1.15; font-weight: 750; font-stretch: 112%; text-wrap: balance; }
 h2 { font-size: 1.25rem; line-height: 1.25; font-weight: 700; }
+h3 { font-size: 1.0625rem; margin: 2rem 0 0.5rem; }
+h3 + .lede { margin: -0.375rem 0 0.5rem; }
 small { font-size: 0.875rem; color: var(--ink-2); font-weight: 400; }
 .lede { color: var(--ink-2); margin-top: 0.25rem; max-width: 60ch; }
 .loading { padding: 2rem; }
@@ -71,6 +75,8 @@ input, textarea {
 }
 textarea { resize: vertical; }
 input.weight { font-size: 2rem; font-weight: 700; font-stretch: 112%; max-width: 12rem; }
+input.time { max-width: 12rem; }
+input:disabled { opacity: 0.5; }
 .row, .links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .links { margin: 1rem 0 0 -0.5rem; }
 .error { color: var(--error); font-weight: 600; }
@@ -116,6 +122,8 @@ input.weight { font-size: 2rem; font-weight: 700; font-stretch: 112%; max-width:
 .chart .grid { stroke: var(--line); }
 .chart .cross { stroke: var(--ink-2); }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .lost { fill: var(--accent); }
+.chart .gained { fill: var(--gained); }
 .chart .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .tip {
   position: absolute; top: -1.25rem; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
@@ -128,5 +136,6 @@ th, td { text-align: left; padding: 0.375rem 0.75rem 0.375rem 0; border-bottom: 
 th { font-size: 0.875rem; color: var(--ink-2); font-weight: 600; }
 th:last-child, td:last-child { padding-right: 0; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+td small { display: block; }
 td.note { white-space: normal; overflow-wrap: anywhere; min-width: 8rem; width: 100%; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

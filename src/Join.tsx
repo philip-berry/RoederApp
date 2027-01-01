@@ -5,7 +5,8 @@ type Props = { today: string; onJoined: () => Promise<void>; onSignOut: () => vo
 
 export function Join({ today, onJoined, onSignOut }: Props) {
   const [code, setCode] = useState('');
-  const [name, setName] = useState('');
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
   const [weight, setWeight] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -16,7 +17,8 @@ export function Join({ today, onJoined, onSignOut }: Props) {
     setError('');
     const { error } = await supabase.rpc('join_family', {
       p_code: code,
-      p_display_name: name,
+      p_first_name: first,
+      p_last_name: last,
       p_weight_lb: Number(weight),
       p_today: today,
     });
@@ -32,12 +34,15 @@ export function Join({ today, onJoined, onSignOut }: Props) {
         <label>
           Family code
           <input required autoCapitalize="characters" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-          <small>Ask anyone who’s already in. It’s at the bottom of their Family page.</small>
+          <small>Ask anyone who’s already in. It’s at the bottom of their Dashboard.</small>
         </label>
         <label>
-          Your name
-          <input required maxLength={40} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />
-          <small>This is what the family sees.</small>
+          First name
+          <input required maxLength={40} autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} />
+        </label>
+        <label>
+          Last name
+          <input required maxLength={40} autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} />
         </label>
         <label>
           Today’s weight (lb)

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { byMonth, describePct, latestFriday, pctLost, weighInDue, weightRequired, weighed } from './progress';
+import { byMonth, byWeek, describePct, latestFriday, pctLost, weighInDue, weightRequired, weighed } from './progress';
 
-const c = (check_date: string, weight_lb: number | null) => ({ check_date, weight_lb, note: null });
+const c = (check_date: string, weight_lb: number | null) => ({ check_date, weight_lb, note: null, weighed_at: null });
 
 test('latestFriday', () => {
   expect(latestFriday('2027-01-01')).toBe('2027-01-01');
@@ -40,4 +40,15 @@ test('months add up to the total', () => {
   const months = byMonth(pts);
   expect(months.map((m) => m.lost)).toEqual([6, 14]);
   expect(months.reduce((s, m) => s + m.pct, 0)).toBeCloseTo(pctLost(200, 180));
+});
+
+test('weeks compare Friday weigh-ins, using the make-up when Friday was missed', () => {
+  const pts = weighed([
+    c('2027-01-01', 200), c('2027-01-05', 190), c('2027-01-08', 198), c('2027-01-18', 199),
+  ]);
+  expect(byWeek(pts)).toEqual([
+    { friday: '2027-01-08', lost: 2 },
+    { friday: '2027-01-15', lost: -1 },
+  ]);
+  expect(byWeek(pts.slice(0, 1))).toEqual([]);
 });

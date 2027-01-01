@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { messageOf, supabase } from './supabase';
+import { linkError, messageOf, supabase } from './supabase';
 
 type Mode = 'in' | 'up' | 'forgot';
 const TITLE = { in: 'Sign in', up: 'Create your account', forgot: 'Reset your password' };
@@ -10,7 +10,7 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(linkError && `${linkError}. Request a new link below.`);
   const [notice, setNotice] = useState('');
 
   const go = (m: Mode) => {

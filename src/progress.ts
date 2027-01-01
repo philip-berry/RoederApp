@@ -1,5 +1,5 @@
 // Dates are local calendar days as 'YYYY-MM-DD', which also sort correctly as strings.
-export type CheckIn = { check_date: string; weight_lb: number | null; note: string | null };
+export type CheckIn = { check_date: string; weight_lb: number | null; note: string | null; weighed_at: string | null };
 export type Weighed = { date: string; weight: number };
 
 export const FRIDAY_RULE_START = '2027-01-01';
@@ -64,6 +64,28 @@ export function byMonth(points: Weighed[]): Month[] {
     previous = weight;
     return row;
   });
+}
+
+export type Week = { friday: string; lost: number };
+
+/**
+ * Change between weekly weigh-ins. Each Friday-to-Thursday week is represented by
+ * its first weight: the Friday one, or the make-up if Friday was missed.
+ */
+export function byWeek(points: Weighed[]): Week[] {
+  const firsts = new Map<string, number>();
+  for (const p of points) {
+    const friday = latestFriday(p.date);
+    if (!firsts.has(friday)) firsts.set(friday, p.weight);
+  }
+  const list = [...firsts];
+  return list.slice(1).map(([friday, weight], i) => ({ friday, lost: list[i][1] - weight }));
+}
+
+/** '07:30:00' as the reader's locale writes it. */
+export function formatTime(time: string): string {
+  const [h, m] = time.split(':').map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 /** "5.3% lost", "0.4% gained", "No change". */

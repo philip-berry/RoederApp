@@ -4,12 +4,17 @@ import type { CheckIn } from './progress';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
+// Read before the client strips it: a used or expired email link lands here with an error.
+export const linkError =
+  new URLSearchParams(window.location.hash.slice(1)).get('error_description') ?? '';
+
 export const configured = Boolean(url && key);
 export const supabase = createClient(url || 'http://localhost', key || 'missing');
 
-export type Profile = { id: string; display_name: string; start_date: string };
+export type Profile = { id: string; start_date: string };
 export type FamilyRow = {
-  display_name: string;
+  first_name: string;
+  last_name: string;
   is_me: boolean;
   pct_lost: number;
   pct_lost_month: number;
@@ -19,7 +24,7 @@ export type FamilyRow = {
 export async function loadProfile(): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, display_name, start_date')
+    .select('id, start_date')
     .maybeSingle();
   if (error) throw error;
   return data;
@@ -31,7 +36,7 @@ export async function loadCheckIns(): Promise<CheckIn[]> {
   for (let from = 0; ; from += size) {
     const { data, error } = await supabase
       .from('check_ins')
-      .select('check_date, weight_lb, note')
+      .select('check_date, weight_lb, note, weighed_at')
       .order('check_date', { ascending: false })
       .range(from, from + size - 1);
     if (error) throw error;
@@ -48,7 +53,7 @@ export async function loadFamily(today: string): Promise<FamilyRow[]> {
 
 /** Update first, insert if the day is new: users may not change a row's date or owner. */
 export async function saveCheckIn(userId: string, c: CheckIn): Promise<void> {
-  const values = { weight_lb: c.weight_lb, note: c.note };
+  const values = { weight_lb: c.weight_lb, note: c.note, weighed_at: c.weighed_at };
   const updated = await supabase
     .from('check_ins')
     .update(values)

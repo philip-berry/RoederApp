@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(27);
 
 update public.family_settings set join_code = 'TESTCODE01';
 insert into auth.users (id, email) values
@@ -18,13 +18,13 @@ $$;
 
 set local role authenticated;
 select pg_temp.act_as('a');
-select throws_ok($$select public.join_family('nope', 'Ann', 190, (now() at time zone 'UTC')::date)$$,
+select throws_ok($$select public.join_family('nope', 'Ann', 'Roeder', 190, (now() at time zone 'UTC')::date)$$,
   'P0001', 'That family code isn''t right.', 'wrong code rejected');
-select lives_ok($$select public.join_family(' testcode01 ', 'Ann', 190, (now() at time zone 'UTC')::date)$$, 'A joins');
+select lives_ok($$select public.join_family(' testcode01 ', 'Ann', 'Roeder', 190, (now() at time zone 'UTC')::date)$$, 'A joins');
 select pg_temp.act_as('b');
-select throws_ok($$select public.join_family('TESTCODE01', 'ann', 200, (now() at time zone 'UTC')::date)$$,
-  'P0001', 'Someone already uses that name.', 'duplicate name rejected');
-select lives_ok($$select public.join_family('TESTCODE01', 'Bob', 200, (now() at time zone 'UTC')::date)$$, 'B joins');
+select throws_ok($$select public.join_family('TESTCODE01', 'Bob', ' ', 200, (now() at time zone 'UTC')::date)$$,
+  'P0001', 'Enter your first and last name.', 'last name required');
+select lives_ok($$select public.join_family('TESTCODE01', 'Bob', 'Roeder', 200, (now() at time zone 'UTC')::date)$$, 'B joins');
 
 -- Privacy
 select is((select count(*)::int from public.check_ins), 1, 'B sees only own check-ins');
@@ -39,7 +39,7 @@ select is((select count(*)::int from public.family_progress(current_date)), 2, '
 select is(
   (select array_agg(k order by k) from (
     select jsonb_object_keys(to_jsonb(f)) k from public.family_progress(current_date) f where f.is_me) x),
-  array['display_name','is_me','pct_lost','pct_lost_month','weighed_in_this_week'],
+  array['first_name','is_me','last_name','pct_lost','pct_lost_month','weighed_in_this_week'],
   'board exposes percentages only');
 
 select pg_temp.act_as('c');
@@ -52,6 +52,13 @@ reset role;
 
 select is((select weight_lb from public.check_ins where user_id = '00000000-0000-0000-0000-00000000000a'),
   190.0, 'B''s attempted edit of A''s weight did nothing');
+
+insert into public.check_ins (user_id, check_date, weight_lb, weighed_at)
+values ('00000000-0000-0000-0000-00000000000b', (now() at time zone 'UTC')::date, 199, '07:30')
+on conflict (user_id, check_date) do update set weight_lb = 199, weighed_at = '07:30';
+select is((select weighed_at from public.check_ins where weight_lb = 199), '07:30'::time, 'time is stored');
+select throws_ok($$update public.check_ins set weight_lb = null where weight_lb = 199$$,
+  null, null, 'time without weight rejected');
 
 -- Friday rule, on a fixed calendar. The not-in-the-future guard is moved
 -- to a fixed date so these pass whenever they run.

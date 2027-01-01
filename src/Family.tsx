@@ -33,15 +33,15 @@ export function Family({ today, due, onWeighIn }: Props) {
         </div>
       )}
       <h1>Family progress</h1>
-      <p className="lede">Share of starting weight lost. Nobody’s actual weight appears here.</p>
+      <p className="lede">Percent of starting weight lost or gained. Nobody’s actual weight appears here.</p>
       {error && <p role="alert" className="error">{error}</p>}
       {!rows && !error && <p>Loading…</p>}
       {rows && (
         <ol className="board">
-          {rows.map((r) => (
-            <li key={r.display_name} className={r.is_me ? 'me' : undefined}>
+          {rows.map((r, i) => (
+            <li key={i} className={r.is_me ? 'me' : undefined}>
               <div className="who">
-                <h2>{r.display_name}{r.is_me && <span> (you)</span>}</h2>
+                <h2>{`${r.first_name} ${r.last_name}`.trim()}{r.is_me && <span> (you)</span>}</h2>
                 <p className="big">{describePct(r.pct_lost)}</p>
               </div>
               <div className="ruler" aria-hidden="true">
