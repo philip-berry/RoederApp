@@ -20,6 +20,12 @@ export function latestFriday(day: string): string {
   return toDay(d);
 }
 
+export function addDays(day: string, n: number): string {
+  const d = parse(day);
+  d.setDate(d.getDate() + n);
+  return toDay(d);
+}
+
 export function formatDay(day: string, opts: Intl.DateTimeFormatOptions): string {
   return parse(day).toLocaleDateString(undefined, opts);
 }

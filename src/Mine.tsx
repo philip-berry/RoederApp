@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Chart } from './Chart';
 import { WeeklyChart } from './WeeklyChart';
 import {
-  byMonth, byWeek, describeLb, describePct, formatDay, formatTime, latestFriday, pctLost, weighed, weightRequired, type CheckIn,
+  addDays, byMonth, byWeek, describeLb, describePct, formatDay, formatTime, latestFriday, pctLost, weighed, weightRequired, type CheckIn,
 } from './progress';
 import { messageOf, saveCheckIn, type Profile } from './supabase';
 
@@ -32,7 +32,7 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
   };
 
   return (
-    <>
+    <div className="tracking">
       <section id="check-in" className={due && day === today ? 'panel needs' : 'panel'}>
         <CheckInForm
           key={day}
@@ -114,7 +114,7 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
             </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -162,8 +162,9 @@ function CheckInForm({ day, today, profile, checkIns, onPickDay, onSaved }: Form
   return (
     <form onSubmit={submit} onChange={() => setSaved(false)}>
       <h1>{day === today ? 'Today’s check-in' : 'Edit a check-in'}</h1>
+      <Week day={day} today={today} startDate={profile.start_date} checkIns={checkIns} onPick={onPickDay} />
       <label>
-        Day
+        Or pick a date
         <input
           type="date"
           required
@@ -193,13 +194,18 @@ function CheckInForm({ day, today, profile, checkIns, onPickDay, onSaved }: Form
       </label>
       <label>
         Time of weigh-in, optional
-        <input
-          className="time"
-          type="time"
-          disabled={weight === ''}
-          value={weight === '' ? '' : time}
-          onChange={(e) => setTime(e.target.value)}
-        />
+        <span className="row">
+          <input
+            className="time"
+            type="time"
+            disabled={weight === ''}
+            value={weight === '' ? '' : time}
+            onChange={(e) => setTime(e.target.value)}
+          />
+          {day === today && weight !== '' && (
+            <button type="button" onClick={() => setTime(new Date().toTimeString().slice(0, 5))}>Now</button>
+          )}
+        </span>
       </label>
       <label>
         Note, optional
@@ -212,5 +218,34 @@ function CheckInForm({ day, today, profile, checkIns, onPickDay, onSaved }: Form
         {saved && <span role="status">✓ Saved</span>}
       </div>
     </form>
+  );
+}
+
+type WeekProps = { day: string; today: string; startDate: string; checkIns: CheckIn[]; onPick: (d: string) => void };
+
+/** The last seven days at a glance; tap one to fill it in or fix it. */
+function Week({ day, today, startDate, checkIns, onPick }: WeekProps) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  return (
+    <div className="week" role="group" aria-label="Last seven days">
+      {days.map((d) => {
+        const c = checkIns.find((x) => x.check_date === d);
+        const [mark, state] = !c ? ['', 'no check-in'] : c.weight_lb === null ? ['•', 'checked in, no weight'] : ['✓', 'weighed in'];
+        return (
+          <button
+            key={d}
+            type="button"
+            disabled={d < startDate}
+            aria-pressed={d === day}
+            aria-label={`${formatDay(d, LONG)}, ${state}`}
+            onClick={() => onPick(d)}
+          >
+            <span>{formatDay(d, { weekday: 'short' })}</span>
+            <strong>{formatDay(d, { day: 'numeric' })}</strong>
+            <span>{mark || '\u00a0'}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

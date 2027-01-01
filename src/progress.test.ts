@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { byMonth, byWeek, describePct, latestFriday, pctLost, weighInDue, weightRequired, weighed } from './progress';
+import { addDays, byMonth, byWeek, describePct, latestFriday, pctLost, weighInDue, weightRequired, weighed } from './progress';
 
 const c = (check_date: string, weight_lb: number | null) => ({ check_date, weight_lb, note: null, weighed_at: null });
 
@@ -51,4 +51,9 @@ test('weeks compare Friday weigh-ins, using the make-up when Friday was missed',
     { friday: '2027-01-15', lost: -1 },
   ]);
   expect(byWeek(pts.slice(0, 1))).toEqual([]);
+});
+
+test('addDays crosses months and years', () => {
+  expect(addDays(latestFriday('2026-12-31'), 7)).toBe('2027-01-01');
+  expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
 });
