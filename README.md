@@ -23,8 +23,7 @@ The database enforces all of this, not just the screens. See `supabase/migration
    To choose your own, in capitals: `update family_settings set join_code = 'SOMETHING-HARD-TO-GUESS';`
 4. In the **Authentication** settings:
    - Set the Site URL to the address where the app will live.
-   - Connect an SMTP provider (Resend, Postmark and similar). Password-reset emails need it: Supabase's built-in email only delivers to members of your Supabase organization.
-   - Until SMTP is connected, turn off **Confirm email**, or nobody else can finish signing up. The family code still keeps strangers out.
+   - Connect an SMTP provider (a Gmail app password is enough). Sign-up confirmation and password-reset emails need it: Supabase's built-in email only delivers to members of your Supabase organization. Keep **Confirm email** on.
 
 ## Run it
 

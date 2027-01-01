@@ -2,46 +2,58 @@ import { useState, type FormEvent } from 'react';
 import { linkError, messageOf, supabase } from './supabase';
 
 type Mode = 'in' | 'up' | 'forgot';
+type Sent = 'confirm' | 'reset';
 const TITLE = { in: 'Sign in', up: 'Create your account', forgot: 'Reset your password' };
-const ACTION = { in: 'Sign in', up: 'Create account', forgot: 'Email me a link' };
+const ACTION = { in: 'Sign in', up: 'Continue', forgot: 'Email me a link' };
+
+const codeOf = (e: unknown) => (e as { code?: string } | null)?.code;
 
 export function AuthScreen() {
   const [mode, setMode] = useState<Mode>('in');
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(linkError && `${linkError}. Request a new link below.`);
-  const [notice, setNotice] = useState('');
+  const [error, setError] = useState(linkError && `${linkError}. Sign in, or request a new link below.`);
+  const [sent, setSent] = useState<Sent | null>(null);
 
   const go = (m: Mode) => {
     setMode(m);
     setError('');
-    setNotice('');
+    setSent(null);
   };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError('');
-    setNotice('');
     try {
       if (mode === 'in') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (codeOf(error) === 'email_not_confirmed') setSent('confirm');
+        else if (error) throw error;
       } else if (mode === 'up') {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { first_name: first.trim(), last_name: last.trim() },
+          },
         });
-        if (error) throw error;
-        if (!data.session) setNotice('Check your email for a link to confirm your account.');
+        // Supabase answers a taken email with a decoy user that has no identities, and sends nothing.
+        if (codeOf(error) === 'user_already_exists' || data.user?.identities?.length === 0) {
+          setMode('in');
+          setError('That email already has an account. Sign in, or reset your password.');
+        } else if (error) throw error;
+        else if (!data.session) setSent('confirm');
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: window.location.origin,
         });
         if (error) throw error;
-        setNotice('If that email has an account, a reset link is on its way.');
+        setSent('reset');
       }
     } catch (err) {
       setError(messageOf(err));
@@ -50,47 +62,128 @@ export function AuthScreen() {
     }
   }
 
+  if (sent) return <CheckEmail kind={sent} email={email} onBack={() => go(sent === 'reset' ? 'forgot' : 'up')} onSignIn={() => go('in')} />;
+
   return (
     <main className="narrow">
       <p className="brand">Roeder Weigh-In</p>
+      {mode === 'up' && <p className="step">Step 1 of 2</p>}
       <h1>{TITLE[mode]}</h1>
       {mode !== 'forgot' && (
         <p className="lede">Your family sees the percentage you’ve lost. Your weight stays with you.</p>
       )}
-      <form onSubmit={submit}>
+      <form key={mode} onSubmit={submit}>
+        {mode === 'up' && (
+          <div className="pair">
+            <label>
+              First name
+              <input required maxLength={40} autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} />
+            </label>
+            <label>
+              Last name
+              <input required maxLength={40} autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} />
+            </label>
+          </div>
+        )}
         <label>
           Email
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        {mode !== 'forgot' && (
-          <label>
-            Password
-            <input
-              type="password"
-              autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-              minLength={mode === 'up' ? 8 : undefined}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {mode === 'up' && <small>At least 8 characters.</small>}
-          </label>
-        )}
+        {mode !== 'forgot' && <Password isNew={mode === 'up'} label="Password" value={password} onChange={setPassword} />}
         {error && <p role="alert" className="error">{error}</p>}
-        {notice && <p role="status" className="notice">{notice}</p>}
         <button className="primary" disabled={busy}>{busy ? 'One moment…' : ACTION[mode]}</button>
       </form>
-      <div className="links">
-        {mode === 'in' ? (
-          <>
-            <button className="quiet" onClick={() => go('up')}>Create an account</button>
+      {mode === 'in' ? (
+        <>
+          <div className="links">
             <button className="quiet" onClick={() => go('forgot')}>Forgot password?</button>
-          </>
+          </div>
+          <div className="alt">
+            <p>New here?</p>
+            <button onClick={() => go('up')}>Create an account</button>
+          </div>
+        </>
+      ) : (
+        <div className="links">
+          <button className="quiet" onClick={() => go('in')}>
+            {mode === 'up' ? 'Already have an account? Sign in' : 'Back to sign in'}
+          </button>
+        </div>
+      )}
+    </main>
+  );
+}
+
+type CheckEmailProps = { kind: Sent; email: string; onBack: () => void; onSignIn: () => void };
+
+function CheckEmail({ kind, email, onBack, onSignIn }: CheckEmailProps) {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+
+  async function resend() {
+    setBusy(true);
+    setStatus('');
+    setError('');
+    const options = { emailRedirectTo: window.location.origin };
+    const { error } =
+      kind === 'confirm'
+        ? await supabase.auth.resend({ type: 'signup', email, options })
+        : await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    setBusy(false);
+    if (error) setError(messageOf(error));
+    else setStatus('✓ Sent again');
+  }
+
+  return (
+    <main className="narrow">
+      <p className="brand">Roeder Weigh-In</p>
+      <h1>Check your email</h1>
+      <p className="sent">
+        {kind === 'confirm' ? (
+          <>We sent a link to <strong>{email}</strong>. Open it to confirm your email and finish setting up.</>
         ) : (
-          <button className="quiet" onClick={() => go('in')}>Back to sign in</button>
+          <>If <strong>{email}</strong> has an account, a link to choose a new password is on its way.</>
         )}
+      </p>
+      <p className="lede">It can take a minute. If you don’t see it, look in your spam folder.</p>
+      {error && <p role="alert" className="error">{error}</p>}
+      <div className="row sent">
+        <button onClick={() => void resend()} disabled={busy}>{busy ? 'Sending…' : 'Send it again'}</button>
+        {status && <span role="status">{status}</span>}
+      </div>
+      <div className="links">
+        <button className="quiet" onClick={onBack}>Use a different email</button>
+        <button className="quiet" onClick={onSignIn}>Back to sign in</button>
       </div>
     </main>
+  );
+}
+
+type PasswordProps = { isNew: boolean; label: string; value: string; onChange: (v: string) => void };
+
+function Password({ isNew, label, value, onChange }: PasswordProps) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="field">
+      <label htmlFor="password">{label}</label>
+      <div className="reveal">
+        <input
+          id="password"
+          type={shown ? 'text' : 'password'}
+          autoComplete={isNew ? 'new-password' : 'current-password'}
+          minLength={isNew ? 8 : undefined}
+          aria-describedby={isNew ? 'password-hint' : undefined}
+          required
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <button type="button" className="quiet" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>
+          {shown ? 'Hide' : 'Show'}
+        </button>
+      </div>
+      {isNew && <small id="password-hint">At least 8 characters.</small>}
+    </div>
   );
 }
 
@@ -110,13 +203,10 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="narrow">
+      <p className="brand">Roeder Weigh-In</p>
       <h1>Choose a new password</h1>
       <form onSubmit={submit}>
-        <label>
-          New password
-          <input type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
-          <small>At least 8 characters.</small>
-        </label>
+        <Password isNew label="New password" value={password} onChange={setPassword} />
         {error && <p role="alert" className="error">{error}</p>}
         <button className="primary" disabled={busy}>Save password</button>
       </form>

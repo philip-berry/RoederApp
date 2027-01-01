@@ -71,5 +71,13 @@ export async function saveCheckIn(userId: string, c: CheckIn): Promise<void> {
 export function messageOf(e: unknown): string {
   const m = (e as { message?: string } | null)?.message ?? '';
   if (/fetch|network/i.test(m)) return 'Can’t reach the server. Check your connection and try again.';
+  switch ((e as { code?: string } | null)?.code) {
+    case 'invalid_credentials':
+      return 'That email and password don’t match.';
+    case 'over_email_send_rate_limit':
+      return 'Too many emails sent just now. Wait a few minutes, then try again.';
+    case 'email_address_not_authorized':
+      return 'We can’t send email to that address yet. Ask whoever runs this site to finish the email setup.';
+  }
   return m || 'Something went wrong. Try again.';
 }

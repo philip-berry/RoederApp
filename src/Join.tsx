@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { messageOf, supabase } from './supabase';
 
-type Props = { today: string; onJoined: () => Promise<void>; onSignOut: () => void };
+type Props = { today: string; user: User; onJoined: () => Promise<void>; onSignOut: () => void };
 
-export function Join({ today, onJoined, onSignOut }: Props) {
+export function Join({ today, user, onJoined, onSignOut }: Props) {
   const [code, setCode] = useState('');
-  const [first, setFirst] = useState('');
-  const [last, setLast] = useState('');
+  const [first, setFirst] = useState<string>(user.user_metadata.first_name ?? '');
+  const [last, setLast] = useState<string>(user.user_metadata.last_name ?? '');
+  // Given when the account was created, except for accounts made before that was asked.
+  const [askName] = useState(!first || !last);
   const [weight, setWeight] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -29,21 +32,28 @@ export function Join({ today, onJoined, onSignOut }: Props) {
 
   return (
     <main className="narrow">
-      <h1>Join the family</h1>
+      <p className="brand">Roeder Weigh-In</p>
+      <p className="step">Step 2 of 2</p>
+      <h1>{askName ? 'Join the family' : `Welcome, ${first}`}</h1>
+      <p className="lede">Add your family code and today’s weight to get started.</p>
       <form onSubmit={submit}>
         <label>
           Family code
           <input required autoCapitalize="characters" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
           <small>Ask anyone who’s already in. It’s at the bottom of their Dashboard.</small>
         </label>
-        <label>
-          First name
-          <input required maxLength={40} autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} />
-        </label>
-        <label>
-          Last name
-          <input required maxLength={40} autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} />
-        </label>
+        {askName && (
+          <div className="pair">
+            <label>
+              First name
+              <input required maxLength={40} autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} />
+            </label>
+            <label>
+              Last name
+              <input required maxLength={40} autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} />
+            </label>
+          </div>
+        )}
         <label>
           Today’s weight (lb)
           <input required type="number" inputMode="decimal" min={50} max={999} step={0.1} value={weight} onChange={(e) => setWeight(e.target.value)} />

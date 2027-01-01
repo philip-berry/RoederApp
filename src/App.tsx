@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import { AuthScreen, NewPassword } from './Auth';
 import { Family } from './Family';
 import { Join } from './Join';
@@ -34,10 +34,10 @@ export function App() {
   if (!session) return <AuthScreen />;
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
   // Keyed by user so one person's data never lingers for the next on a shared device.
-  return <Member key={session.user.id} />;
+  return <Member key={session.user.id} user={session.user} />;
 }
 
-function Member() {
+function Member({ user }: { user: User }) {
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
   const [tab, setTab] = useState<'family' | 'mine'>('family');
@@ -82,7 +82,7 @@ function Member() {
     );
   }
   if (profile === undefined) return <p className="loading">Loading…</p>;
-  if (profile === null) return <Join today={today} onJoined={() => load()} onSignOut={signOut} />;
+  if (profile === null) return <Join today={today} user={user} onJoined={() => load()} onSignOut={signOut} />;
 
   const due = weighInDue(today, profile.start_date, checkIns);
 
