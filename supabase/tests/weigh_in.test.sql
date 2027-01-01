@@ -1,0 +1,79 @@
+begin;
+select plan(25);
+
+update public.family_settings set join_code = 'TESTCODE01';
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@example.com'),
+  ('00000000-0000-0000-0000-00000000000c', 'c@example.com');
+
+select is(public.latest_friday('2027-01-01'), '2027-01-01'::date, 'Jan 1 2027 is a Friday');
+select is(public.latest_friday('2027-01-07'), '2027-01-01'::date, 'Thursday looks back');
+select is(public.latest_friday('2027-01-08'), '2027-01-08'::date, 'next Friday');
+
+create function pg_temp.act_as(u text) returns void language sql as $$
+  select set_config('request.jwt.claims',
+    json_build_object('sub', '00000000-0000-0000-0000-00000000000' || u, 'role', 'authenticated')::text, true)
+$$;
+
+set local role authenticated;
+select pg_temp.act_as('a');
+select throws_ok($$select public.join_family('nope', 'Ann', 190, (now() at time zone 'UTC')::date)$$,
+  'P0001', 'That family code isn''t right.', 'wrong code rejected');
+select lives_ok($$select public.join_family(' testcode01 ', 'Ann', 190, (now() at time zone 'UTC')::date)$$, 'A joins');
+select pg_temp.act_as('b');
+select throws_ok($$select public.join_family('TESTCODE01', 'ann', 200, (now() at time zone 'UTC')::date)$$,
+  'P0001', 'Someone already uses that name.', 'duplicate name rejected');
+select lives_ok($$select public.join_family('TESTCODE01', 'Bob', 200, (now() at time zone 'UTC')::date)$$, 'B joins');
+
+-- Privacy
+select is((select count(*)::int from public.check_ins), 1, 'B sees only own check-ins');
+select is((select count(*)::int from public.profiles), 1, 'B sees only own profile');
+select throws_ok('select * from public.family_settings', '42501', null, 'settings table is closed');
+select throws_ok($$insert into public.check_ins (user_id, check_date, weight_lb)
+  values ('00000000-0000-0000-0000-00000000000a', (now() at time zone 'UTC')::date - 1, 100)$$,
+  null, null, 'B cannot write as A');
+update public.check_ins set weight_lb = 100 where user_id = '00000000-0000-0000-0000-00000000000a';
+select throws_ok('update public.profiles set start_date = start_date - 9', '42501', null, 'start date is fixed');
+select is((select count(*)::int from public.family_progress(current_date)), 2, 'members see the board');
+select is(
+  (select array_agg(k order by k) from (
+    select jsonb_object_keys(to_jsonb(f)) k from public.family_progress(current_date) f where f.is_me) x),
+  array['display_name','is_me','pct_lost','pct_lost_month','weighed_in_this_week'],
+  'board exposes percentages only');
+
+select pg_temp.act_as('c');
+select is((select count(*)::int from public.family_progress(current_date)), 0, 'non-member sees no board');
+select is(public.family_code(), null, 'non-member gets no code');
+set local role anon;
+select throws_ok('select * from public.family_progress(current_date)', '42501', null, 'anon is blocked');
+select throws_ok('select * from public.check_ins', '42501', null, 'anon cannot read check-ins');
+reset role;
+
+select is((select weight_lb from public.check_ins where user_id = '00000000-0000-0000-0000-00000000000a'),
+  190.0, 'B''s attempted edit of A''s weight did nothing');
+
+-- Friday rule, on a fixed calendar. The not-in-the-future guard is moved
+-- to a fixed date so these pass whenever they run.
+do $$ begin
+  execute replace(pg_get_functiondef('public.enforce_check_in()'::regprocedure),
+    '(now() at time zone ''Pacific/Kiritimati'')::date', 'date ''2027-02-28''');
+end $$;
+delete from public.check_ins;
+update public.profiles set start_date = '2026-12-30';
+insert into public.check_ins values ('00000000-0000-0000-0000-00000000000a', '2026-12-30', 190);
+create function pg_temp.add(d date, w numeric) returns void language sql as $$
+  insert into public.check_ins values ('00000000-0000-0000-0000-00000000000a', d, w) $$;
+select lives_ok($$select pg_temp.add('2026-12-31', null)$$, 'weight optional on a weekday');
+select throws_ok($$select pg_temp.add('2027-01-01', null)$$, 'P0001', null, 'Friday requires weight');
+select throws_ok($$select pg_temp.add('2027-01-04', null)$$, 'P0001', null, 'missed Friday carries over');
+select pg_temp.add('2027-01-04', 180);
+select lives_ok($$select pg_temp.add('2027-01-05', null)$$, 'optional again once weighed');
+select throws_ok($$update public.check_ins set weight_lb = null where check_date = '2027-01-04'$$,
+  'P0001', null, 'cannot blank the required weigh-in');
+select pg_temp.act_as('a');
+select is((select pct_lost from public.family_progress(current_date) where is_me), 5.3,
+  '190 to 180 shows 5.3%');
+
+select * from finish();
+rollback;

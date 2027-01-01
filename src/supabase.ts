@@ -1,0 +1,70 @@
+import { createClient } from '@supabase/supabase-js';
+import type { CheckIn } from './progress';
+
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+export const configured = Boolean(url && key);
+export const supabase = createClient(url || 'http://localhost', key || 'missing');
+
+export type Profile = { id: string; display_name: string; start_date: string };
+export type FamilyRow = {
+  display_name: string;
+  is_me: boolean;
+  pct_lost: number;
+  pct_lost_month: number;
+  weighed_in_this_week: boolean;
+};
+
+export async function loadProfile(): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, display_name, start_date')
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function loadCheckIns(): Promise<CheckIn[]> {
+  const size = 1000; // Supabase caps a response at 1000 rows
+  const all: CheckIn[] = [];
+  for (let from = 0; ; from += size) {
+    const { data, error } = await supabase
+      .from('check_ins')
+      .select('check_date, weight_lb, note')
+      .order('check_date', { ascending: false })
+      .range(from, from + size - 1);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < size) return all;
+  }
+}
+
+export async function loadFamily(today: string): Promise<FamilyRow[]> {
+  const { data, error } = await supabase.rpc('family_progress', { p_today: today });
+  if (error) throw error;
+  return data;
+}
+
+/** Update first, insert if the day is new: users may not change a row's date or owner. */
+export async function saveCheckIn(userId: string, c: CheckIn): Promise<void> {
+  const values = { weight_lb: c.weight_lb, note: c.note };
+  const updated = await supabase
+    .from('check_ins')
+    .update(values)
+    .eq('user_id', userId)
+    .eq('check_date', c.check_date)
+    .select('check_date');
+  if (updated.error) throw updated.error;
+  if (updated.data.length > 0) return;
+  const { error } = await supabase
+    .from('check_ins')
+    .insert({ user_id: userId, check_date: c.check_date, ...values });
+  if (error) throw error;
+}
+
+export function messageOf(e: unknown): string {
+  const m = (e as { message?: string } | null)?.message ?? '';
+  if (/fetch|network/i.test(m)) return 'Can’t reach the server. Check your connection and try again.';
+  return m || 'Something went wrong. Try again.';
+}
