@@ -94,6 +94,12 @@ export function formatTime(time: string): string {
   return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
+/** Green for lost, red for gained, plain when it rounds to no change. */
+export function tone(lost: number): string | undefined {
+  if (Math.abs(lost).toFixed(1) === '0.0') return undefined;
+  return lost > 0 ? 'lost-text' : 'gained-text';
+}
+
 /** "5.3% lost", "0.4% gained", "No change". */
 export function describePct(pct: number): string {
   const r = Math.abs(pct).toFixed(1);

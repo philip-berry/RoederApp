@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addDays, describePct, formatDay, latestFriday } from './progress';
+import { addDays, describePct, formatDay, latestFriday, tone } from './progress';
 import { supabase, type FamilyRow } from './supabase';
 
 type Props = {
@@ -70,7 +70,7 @@ export function Family({ today, rows, due, checkedIn, onCheckIn }: Props) {
               <li key={`${r.first_name} ${r.last_name} ${r.is_me}`} className={r.is_me ? 'me' : undefined}>
                 <div className="who">
                   <h3>{`${r.first_name} ${r.last_name}`.trim()}{r.is_me && <span> (you)</span>}</h3>
-                  <p className="big">{describePct(v)}</p>
+                  <p className={`big ${tone(v) ?? ''}`}>{describePct(v)}</p>
                 </div>
                 <div className="ruler" aria-hidden="true">
                   <div

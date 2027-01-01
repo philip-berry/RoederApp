@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Chart } from './Chart';
 import { WeeklyChart } from './WeeklyChart';
 import {
-  addDays, byMonth, byWeek, describeLb, describePct, formatDay, formatTime, latestFriday, pctLost, weighed, weightRequired, type CheckIn,
+  addDays, byMonth, byWeek, describeLb, describePct, formatDay, formatTime, latestFriday, pctLost, tone, weighed, weightRequired, type CheckIn,
 } from './progress';
 import { messageOf, saveCheckIn, type Profile } from './supabase';
 
@@ -49,8 +49,8 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
         <h2>Your progress</h2>
         <p className="lede">Only you can see this page.</p>
         <dl className="stats">
-          <div><dt>Since {formatDay(profile.start_date, { month: 'short', day: 'numeric' })}</dt><dd>{describePct(pctLost(start, now))}</dd></div>
-          <div><dt>Pounds</dt><dd>{describeLb(start - now)}</dd></div>
+          <div><dt>Since {formatDay(profile.start_date, { month: 'short', day: 'numeric' })}</dt><dd className={tone(pctLost(start, now))}>{describePct(pctLost(start, now))}</dd></div>
+          <div><dt>Pounds</dt><dd className={tone(start - now)}>{describeLb(start - now)}</dd></div>
           <div><dt>Latest weight</dt><dd>{now.toFixed(1)} lb</dd></div>
         </dl>
 
@@ -105,8 +105,8 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
                     <tr key={m.month}>
                       <td>{formatDay(`${m.month}-01`, { month: 'short', year: 'numeric' })}</td>
                       <td className="num">{m.weight.toFixed(1)} lb</td>
-                      <td>{describeLb(m.lost)}</td>
-                      <td>{describePct(m.pct)}</td>
+                      <td className={tone(m.lost)}>{describeLb(m.lost)}</td>
+                      <td className={tone(m.pct)}>{describePct(m.pct)}</td>
                     </tr>
                   ))}
                 </tbody>
