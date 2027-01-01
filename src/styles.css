@@ -1,17 +1,20 @@
 :root {
-  --bg: #eef3f1;
+  /* One job per color: blue = where you are and what you can press, green = weight lost,
+     yellow = your own result, coral = needs doing. A gain is a calm slate, never a warning. */
+  --bg: #f4f6ff;
   --surface: #ffffff;
-  --ink: #10302b;
-  --ink-2: #4a635e;
-  --line: #cbd8d4;
-  --accent: #00806a;
+  --ink: #1b2559;
+  --ink-2: #535d87;
+  --line: #d3d9f0;
+  --track: #e1e6f8;
+  --accent: #2f55e8;
   --on-accent: #ffffff;
-  --gained: #c8571b;
-  --track: #dde7e4;
-  --friday: #f5b82e;
-  --friday-wash: #fff4d6;
+  --lost: #0c9a55;
+  --gained: #7a83ab;
+  --sun: #ffc629;
+  --on-sun: #1b2559;
+  --due: #ff7a5c;
   --error: #b3261e;
-  --hero: #0b4a40;
   color-scheme: light dark;
   font: 1rem/1.5 'Archivo Variable', system-ui, sans-serif;
   color: var(--ink);
@@ -19,18 +22,17 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0c1a18;
-    --surface: #142623;
-    --ink: #e9f2ef;
-    --ink-2: #a3b9b3;
-    --line: #2c443f;
-    --accent: #2fa58f;
-    --on-accent: #06120f;
-    --gained: #d9692c;
-    --track: #203833;
-    --friday-wash: #33290d;
-    --error: #ff8a80;
-    --hero: #10483f;
+    --bg: #0f1330;
+    --surface: #1a2048;
+    --ink: #f1f3ff;
+    --ink-2: #adb6de;
+    --line: #353e72;
+    --track: #2a3262;
+    --accent: #7d97ff;
+    --on-accent: #0f1330;
+    --lost: #2fb974;
+    --gained: #8f98c4;
+    --error: #ff9a90;
   }
 }
 * { box-sizing: border-box; }
@@ -69,7 +71,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.quiet { background: none; border-color: transparent; color: var(--ink-2); padding-inline: 0.5rem; text-decoration: underline; text-underline-offset: 0.2em; }
 button:hover:not(:disabled) { filter: brightness(0.95); }
 button:disabled { opacity: 0.6; cursor: default; }
-:focus-visible { outline: 3px solid var(--friday); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 form { display: grid; gap: 1.125rem; }
 label { display: grid; gap: 0.25rem; font-weight: 600; }
@@ -87,7 +89,7 @@ input:disabled { opacity: 0.5; }
 .notice { font-weight: 600; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.25rem; }
-.panel.needs { border: 2px solid var(--friday); }
+.panel.needs { border: 2px solid var(--due); }
 .top { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); }
 .bar {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem 1rem;
@@ -101,7 +103,7 @@ input:disabled { opacity: 0.5; }
 }
 .bar nav button[aria-current] { background: var(--accent); color: var(--on-accent); }
 .bar nav svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; }
-.badge { background: var(--friday); color: #10302b; border-radius: 0.375rem; padding: 0 0.375rem; font-size: 0.8125rem; font-weight: 700; }
+.badge { background: var(--due); color: var(--on-sun); border-radius: 0.375rem; padding: 0 0.375rem; font-size: 0.8125rem; font-weight: 700; }
 @media (max-width: 40rem) {
   .bar { grid-template-columns: 1fr auto; }
   .bar nav { grid-row: 2; grid-column: 1 / -1; }
@@ -110,12 +112,13 @@ input:disabled { opacity: 0.5; }
 
 .hero {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2rem;
-  background: var(--hero); color: #ffffff; border-radius: 0.75rem; padding: 1.5rem;
+  background: var(--sun); color: var(--on-sun); border-radius: 0.75rem; padding: 1.5rem;
 }
 .hero h1 { font-size: clamp(2.5rem, 7vw, 3.75rem); line-height: 1; font-weight: 800; font-stretch: 118%; }
 .hero h1 + p { margin-top: 0.5rem; }
 .next { display: grid; gap: 0.5rem; }
-.next button { background: var(--friday); border-color: var(--friday); color: #10302b; }
+.next button { background: var(--on-sun); border-color: var(--on-sun); color: #ffffff; }
+.hero :focus-visible { outline-color: var(--on-sun); }
 
 .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .heading h2 { font-size: 1.5rem; }
@@ -130,7 +133,7 @@ input:disabled { opacity: 0.5; }
 @media (max-width: 40rem) { .big { font-size: 1.375rem; } .who h3 { font-size: 1.125rem; } }
 /* One ruler shared by the whole family; the thin line marks zero when anyone is above their start. */
 .ruler { position: relative; height: 1.125rem; margin: 0.375rem 0; background: var(--track); border-radius: 4px; }
-.ruler div { position: absolute; inset-block: 0; background: var(--accent); border-radius: 0 4px 4px 0; transition: width 0.4s ease-out, left 0.4s ease-out; }
+.ruler div { position: absolute; inset-block: 0; background: var(--lost); border-radius: 0 4px 4px 0; transition: width 0.4s ease-out, left 0.4s ease-out; }
 .ruler div.gain { background: var(--gained); border-radius: 4px 0 0 4px; }
 .ruler i { position: absolute; inset-block: -0.25rem; width: 2px; margin-left: -1px; background: var(--ink); }
 .meta { color: var(--ink-2); font-size: 0.9375rem; }
@@ -166,7 +169,7 @@ input:disabled { opacity: 0.5; }
 .chart .grid { stroke: var(--line); }
 .chart .cross { stroke: var(--ink-2); }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart .lost { fill: var(--accent); }
+.chart .lost { fill: var(--lost); }
 .chart .gained { fill: var(--gained); }
 .chart .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .tip {
