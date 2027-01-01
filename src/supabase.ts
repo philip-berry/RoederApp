@@ -49,6 +49,12 @@ export async function loadCheckIns(): Promise<CheckIn[]> {
   }
 }
 
+export async function loadFamilyName(): Promise<string> {
+  const { data, error } = await supabase.rpc('family_name');
+  if (error) throw error;
+  return data;
+}
+
 export async function loadFamily(today: string): Promise<FamilyRow[]> {
   const { data, error } = await supabase.rpc('family_progress', { p_today: today });
   if (error) throw error;

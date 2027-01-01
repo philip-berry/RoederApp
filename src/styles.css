@@ -52,6 +52,27 @@ main section + section { margin-top: 2.5rem; }
 .narrow form { margin-top: 1.5rem; }
 .brand { font-weight: 800; font-stretch: 118%; color: var(--accent); }
 .narrow .brand { margin-bottom: 1rem; }
+.home { display: grid; gap: 2rem; padding-top: 2.5rem; }
+.home section + section { margin-top: 0; }
+.pitch h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1.05; font-weight: 800; font-stretch: 116%; }
+.pitch .brand { margin-bottom: 1rem; font-size: 1.125rem; }
+.pitch h1 + p { margin-top: 1rem; font-size: 1.125rem; max-width: 46ch; }
+.home .panel h2 { font-size: 1.5rem; }
+.home .panel form { margin-top: 1rem; }
+.home figure { margin: 0; padding: 1.25rem; border-radius: 0.75rem; background: var(--sun); color: var(--on-sun); }
+.home figcaption { font-weight: 600; margin-bottom: 0.75rem; }
+.home figure ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
+.home figure li { display: grid; grid-template-columns: 1fr auto; font-weight: 600; }
+.home figure strong { color: inherit; }
+.home figure .ruler { grid-column: 1 / -1; height: 0.75rem; background: #ffe9a8; }
+.home figure .ruler div { background: #087f45; }
+.steps { display: grid; gap: 1.5rem; }
+.steps ol { padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+@media (min-width: 56rem) {
+  .home { grid-template-columns: 1fr 24rem; column-gap: 4rem; padding-top: 4rem; align-items: start; }
+  .home .panel { grid-column: 2; grid-row: 1 / span 2; }
+}
+.choice { display: grid; grid-template-columns: 1fr 1fr; margin: 1rem 0 0; }
 .step { color: var(--ink-2); font-weight: 600; }
 .sent { margin-top: 1rem; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }

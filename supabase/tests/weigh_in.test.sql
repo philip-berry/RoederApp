@@ -1,11 +1,12 @@
 begin;
-select plan(30);
+select plan(40);
 
-update public.family_settings set join_code = 'TESTCODE01';
+update public.families set join_code = 'TESTCODE01';
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
   ('00000000-0000-0000-0000-00000000000b', 'b@example.com'),
-  ('00000000-0000-0000-0000-00000000000c', 'c@example.com');
+  ('00000000-0000-0000-0000-00000000000c', 'c@example.com'),
+  ('00000000-0000-0000-0000-00000000000d', 'd@example.com');
 
 select is(public.latest_friday('2027-01-01'), '2027-01-01'::date, 'Jan 1 2027 is a Friday');
 select is(public.latest_friday('2027-01-07'), '2027-01-01'::date, 'Thursday looks back');
@@ -29,7 +30,7 @@ select lives_ok($$select public.join_family('TESTCODE01', 'Bob', 'Roeder', 200, 
 -- Privacy
 select is((select count(*)::int from public.check_ins), 1, 'B sees only own check-ins');
 select is((select count(*)::int from public.profiles), 1, 'B sees only own profile');
-select throws_ok('select * from public.family_settings', '42501', null, 'settings table is closed');
+select throws_ok('select * from public.families', '42501', null, 'families table is closed');
 select throws_ok($$insert into public.check_ins (user_id, check_date, weight_lb)
   values ('00000000-0000-0000-0000-00000000000a', (now() at time zone 'UTC')::date - 1, 100)$$,
   null, null, 'B cannot write as A');
@@ -45,7 +46,24 @@ select is(
 select pg_temp.act_as('c');
 select is((select count(*)::int from public.family_progress(current_date)), 0, 'non-member sees no board');
 select is(public.family_code(), null, 'non-member gets no code');
+
+-- Another family
+select pg_temp.act_as('d');
+select throws_ok($$select public.create_family(' ', 'Dee', 'Smith', 150, (now() at time zone 'UTC')::date)$$,
+  'P0001', 'Enter a family name, up to 40 characters.', 'family name required');
+select throws_ok($$select public.add_member(gen_random_uuid(), 'Dee', 'Smith', 150, current_date)$$,
+  '42501', null, 'cannot add yourself to a family directly');
+select lives_ok($$select public.create_family('The Smiths', 'Dee', 'Smith', 150, (now() at time zone 'UTC')::date)$$, 'D starts a family');
+select is(public.family_name(), 'The Smiths', 'D sees own family name');
+select isnt(public.family_code(), 'TESTCODE01', 'new family has its own code');
+select results_eq('select first_name from public.family_progress(current_date)', $$values ('Dee')$$, 'D sees only own family');
+select throws_ok($$select public.join_family('TESTCODE01', 'Dee', 'Smith', 150, (now() at time zone 'UTC')::date)$$,
+  'P0001', null, 'cannot join a second family');
+select throws_ok('update public.profiles set family_id = gen_random_uuid()', '42501', null, 'cannot switch family');
+select pg_temp.act_as('a');
+select is((select count(*)::int from public.family_progress(current_date) where first_name = 'Dee'), 0, 'A does not see D');
 set local role anon;
+select throws_ok($$select public.create_family('X', 'X', 'X', 150, current_date)$$, '42501', null, 'anon cannot start a family');
 select throws_ok('select * from public.family_progress(current_date)', '42501', null, 'anon is blocked');
 select throws_ok('select * from public.check_ins', '42501', null, 'anon cannot read check-ins');
 reset role;

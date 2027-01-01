@@ -6,7 +6,7 @@ export function Header({ tab, due, onTab, onSignOut }: Props) {
   return (
     <header className="top">
       <div className="bar">
-        <span className="brand">Roeder Weigh-In</span>
+        <span className="brand">Family Weigh-In</span>
         <nav aria-label="Main">
           <button aria-current={current('dashboard')} onClick={() => onTab('dashboard')}>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14M3 10h9M3 16h5" /></svg>

@@ -7,7 +7,7 @@ import { Join } from './Join';
 import { Mine } from './Mine';
 import { toDay, weighInDue, type CheckIn } from './progress';
 import {
-  configured, loadCheckIns, loadFamily, loadProfile, messageOf, supabase, type FamilyRow, type Profile,
+  configured, loadCheckIns, loadFamily, loadFamilyName, loadProfile, messageOf, supabase, type FamilyRow, type Profile,
 } from './supabase';
 
 export function App() {
@@ -43,6 +43,7 @@ export function App() {
 function Member({ user }: { user: User }) {
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
+  const [familyName, setFamilyName] = useState('');
   const [family, setFamily] = useState<FamilyRow[] | null>(null);
   const [tab, setTab] = useTab();
   const [error, setError] = useState('');
@@ -55,7 +56,11 @@ function Member({ user }: { user: User }) {
       setCheckIns(list);
       if (p && openDueWeighIn && weighInDue(toDay(new Date()), p.start_date, list)) setTab('tracking');
       setProfile(p);
-      if (p) setFamily(await loadFamily(toDay(new Date())));
+      if (p) {
+        const [rows, name] = await Promise.all([loadFamily(toDay(new Date())), loadFamilyName()]);
+        setFamily(rows);
+        setFamilyName(name);
+      }
       setError('');
     } catch (e) {
       setError(messageOf(e));
@@ -104,6 +109,7 @@ function Member({ user }: { user: User }) {
         {tab === 'dashboard' ? (
           <Family
             today={today}
+            name={familyName}
             rows={family}
             due={due}
             checkedIn={checkIns.some((c) => c.check_date === today)}

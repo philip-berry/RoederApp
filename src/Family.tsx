@@ -4,6 +4,7 @@ import { supabase, type FamilyRow } from './supabase';
 
 type Props = {
   today: string;
+  name: string;
   rows: FamilyRow[] | null;
   due: boolean;
   checkedIn: boolean;
@@ -16,7 +17,7 @@ const PERIODS = [
   { key: 'pct_lost_february', name: 'February', none: 'No weigh-in yet', month: '2027-02' },
 ] as const;
 
-export function Family({ today, rows, due, checkedIn, onCheckIn }: Props) {
+export function Family({ today, name, rows, due, checkedIn, onCheckIn }: Props) {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(PERIODS[0]);
   if (!rows) return <p>Loading…</p>;
 
@@ -71,7 +72,7 @@ export function Family({ today, rows, due, checkedIn, onCheckIn }: Props) {
 
       <section>
         <div className="heading">
-          <h2>Family progress</h2>
+          <h2>{name}</h2>
           <div className="toggle" role="group" aria-label="Show progress for">
             {PERIODS.map((p) => (
               <button key={p.key} aria-pressed={period === p} onClick={() => setPeriod(p)}>{p.name}</button>
@@ -134,7 +135,7 @@ function Invite({ alone }: { alone: boolean }) {
   if (!code) return null;
 
   async function copy() {
-    const text = `Join our family weigh-in: ${window.location.origin}\nFamily code: ${code}`;
+    const text = `Join ${name} on Family Weigh-In: ${window.location.origin}\nFamily code: ${code}`;
     try {
       await navigator.clipboard.writeText(text);
       setStatus('✓ Copied. Paste it into a text or email.');

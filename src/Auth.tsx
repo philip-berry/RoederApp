@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Pitch, Steps } from './Home';
 import { linkError, messageOf, supabase } from './supabase';
 
 type Mode = 'in' | 'up' | 'forgot';
@@ -64,13 +65,13 @@ export function AuthScreen() {
 
   if (sent) return <CheckEmail kind={sent} email={email} onBack={() => go(sent === 'reset' ? 'forgot' : 'up')} onSignIn={() => go('in')} />;
 
-  return (
-    <main className="narrow">
-      <p className="brand">Roeder Weigh-In</p>
+  const Title = mode === 'in' ? 'h2' : 'h1'; // the home page has its own h1
+  const panel = (
+    <>
       {mode === 'up' && <p className="step">Step 1 of 2</p>}
-      <h1>{TITLE[mode]}</h1>
-      {mode !== 'forgot' && (
-        <p className="lede">Your family sees the percentage you’ve lost. Your weight stays with you.</p>
+      <Title>{TITLE[mode]}</Title>
+      {mode === 'up' && (
+        <p className="lede">Next, you’ll start a family or join yours with its code.</p>
       )}
       <form key={mode} onSubmit={submit}>
         {mode === 'up' && (
@@ -99,7 +100,7 @@ export function AuthScreen() {
             <button className="quiet" onClick={() => go('forgot')}>Forgot password?</button>
           </div>
           <div className="alt">
-            <p>New here?</p>
+            <p>New here? Start your own family, or join one.</p>
             <button onClick={() => go('up')}>Create an account</button>
           </div>
         </>
@@ -110,6 +111,22 @@ export function AuthScreen() {
           </button>
         </div>
       )}
+    </>
+  );
+
+  if (mode !== 'in') {
+    return (
+      <main className="narrow">
+        <p className="brand">Family Weigh-In</p>
+        {panel}
+      </main>
+    );
+  }
+  return (
+    <main className="home">
+      <Pitch />
+      <section className="panel" aria-label="Sign in">{panel}</section>
+      <Steps />
     </main>
   );
 }
@@ -137,7 +154,7 @@ function CheckEmail({ kind, email, onBack, onSignIn }: CheckEmailProps) {
 
   return (
     <main className="narrow">
-      <p className="brand">Roeder Weigh-In</p>
+      <p className="brand">Family Weigh-In</p>
       <h1>Check your email</h1>
       <p className="sent">
         {kind === 'confirm' ? (
@@ -203,7 +220,7 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="narrow">
-      <p className="brand">Roeder Weigh-In</p>
+      <p className="brand">Family Weigh-In</p>
       <h1>Choose a new password</h1>
       <form onSubmit={submit}>
         <Password isNew label="New password" value={password} onChange={setPassword} />
