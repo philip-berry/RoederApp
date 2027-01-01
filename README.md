@@ -34,7 +34,7 @@ cp .env.example .env.local   # fill in the project URL and publishable key
 npm run dev
 ```
 
-To host it, deploy to any static host (Vercel, Netlify): build command `npm run build`, output folder `dist`, with the same two environment variables. Never use the secret / service_role key.
+The live site is https://roederapp.vercel.app, built from this repo by Vercel. It uses the public Supabase values in `.env.production`. To point it at a different Supabase project, change that file. Never use the secret / service_role key.
 
 ## Test
 
