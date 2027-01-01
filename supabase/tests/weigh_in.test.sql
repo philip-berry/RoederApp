@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(30);
 
 update public.family_settings set join_code = 'TESTCODE01';
 insert into auth.users (id, email) values
@@ -39,7 +39,7 @@ select is((select count(*)::int from public.family_progress(current_date)), 2, '
 select is(
   (select array_agg(k order by k) from (
     select jsonb_object_keys(to_jsonb(f)) k from public.family_progress(current_date) f where f.is_me) x),
-  array['first_name','is_me','last_name','pct_lost','pct_lost_month','weighed_in_this_week'],
+  array['first_name','is_me','last_name','pct_lost','pct_lost_february','pct_lost_january','weighed_in_this_week'],
   'board exposes percentages only');
 
 select pg_temp.act_as('c');
@@ -78,9 +78,21 @@ select pg_temp.add('2027-01-04', 180);
 select lives_ok($$select pg_temp.add('2027-01-05', null)$$, 'optional again once weighed');
 select throws_ok($$update public.check_ins set weight_lb = null where check_date = '2027-01-04'$$,
   'P0001', null, 'cannot blank the required weigh-in');
+
+-- Competition: December never counts, and January plus February make the total.
+delete from public.check_ins;
+select pg_temp.add('2026-12-30', 210);
 select pg_temp.act_as('a');
-select is((select pct_lost from public.family_progress(current_date) where is_me), 5.3,
-  '190 to 180 shows 5.3%');
+select is((select pct_lost from public.family_progress(current_date) where is_me), null, 'December does not count');
+select pg_temp.add('2027-01-01', 190);
+select pg_temp.add('2027-01-29', 186);
+select is((select pct_lost_february from public.family_progress(current_date) where is_me), null,
+  'February is blank until weighed in');
+select pg_temp.add('2027-02-12', 180);
+select results_eq(
+  'select pct_lost, pct_lost_january, pct_lost_february from public.family_progress(current_date) where is_me',
+  'values (5.3, 2.1, 3.2)', '190 to 180 shows 5.3%, split by month');
+select is((select count(*)::int from public.family_progress(current_date)), 2, 'members without a weigh-in still show');
 
 select * from finish();
 rollback;

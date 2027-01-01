@@ -2,7 +2,8 @@
 export type CheckIn = { check_date: string; weight_lb: number | null; note: string | null; weighed_at: string | null };
 export type Weighed = { date: string; weight: number };
 
-export const FRIDAY_RULE_START = '2027-01-01';
+/** First day that counts. Also fixed in the database: enforce_check_in(), family_progress(). */
+export const START = '2027-01-01';
 
 export function toDay(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -34,7 +35,7 @@ export function formatDay(day: string, opts: Intl.DateTimeFormatOptions): string
 export function weightRequired(day: string, startDate: string, checkIns: CheckIn[]): boolean {
   if (day === startDate) return true;
   const friday = latestFriday(day);
-  if (friday < FRIDAY_RULE_START || friday < startDate) return false;
+  if (friday < START || friday < startDate) return false;
   return !checkIns.some(
     (c) => c.weight_lb !== null && c.check_date >= friday && c.check_date < day,
   );

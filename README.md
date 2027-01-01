@@ -6,8 +6,9 @@ React + TypeScript (Vite) in the browser, Supabase for login and data.
 
 ## Rules
 
-- **Dashboard:** everyone's first and last name, with percent of starting weight lost or gained, in total and this month, and whether each person has weighed in this week. Never pounds, because pounds lost ÷ percent lost gives away the starting weight.
+- **Dashboard:** everyone's first and last name, with percent of starting weight lost or gained, overall and for January and February, and whether each person has weighed in this week. Never pounds, because pounds lost ÷ percent lost gives away the starting weight.
 - **Tracking:** a daily check-in with optional weight, time of weigh-in and note, plus private charts of weight and weekly change.
+- **Competition:** starts January 1, 2027. Your first weigh-in from that day on is your starting weight; anything earlier doesn't count.
 - **Fridays, from January 1, 2027:** a weight is required. If you miss one, your next check-in requires it.
 - **Joining:** anyone can create a login, but nobody sees the family or joins it without the family code.
 

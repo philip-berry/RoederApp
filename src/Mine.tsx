@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Chart } from './Chart';
 import { WeeklyChart } from './WeeklyChart';
 import {
-  addDays, byMonth, byWeek, describeLb, describePct, formatDay, formatTime, latestFriday, pctLost, tone, weighed, weightRequired, type CheckIn,
+  addDays, byMonth, byWeek, describeLb, describePct, formatDay, formatTime, latestFriday, pctLost, START, tone, weighed, weightRequired, type CheckIn,
 } from './progress';
 import { messageOf, saveCheckIn, type Profile } from './supabase';
 
@@ -34,25 +34,36 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
   return (
     <div className="tracking">
       <section id="check-in" className={due && day === today ? 'panel needs' : 'panel'}>
-        <CheckInForm
-          key={day}
-          day={day}
-          today={today}
-          profile={profile}
-          checkIns={checkIns}
-          onPickDay={setDay}
-          onSaved={onSaved}
-        />
+        {today < START ? (
+          <>
+            <h1>Starts {formatDay(START, { weekday: 'long' })}</h1>
+            <p>Come back on {formatDay(START, { month: 'long', day: 'numeric' })} to weigh in. That will be your starting weight.</p>
+          </>
+        ) : (
+          <CheckInForm
+            key={day}
+            day={day}
+            today={today}
+            profile={profile}
+            checkIns={checkIns}
+            onPickDay={setDay}
+            onSaved={onSaved}
+          />
+        )}
       </section>
 
       <section>
         <h2>Your progress</h2>
         <p className="lede">Only you can see this page.</p>
-        <dl className="stats">
-          <div><dt>Since {formatDay(profile.start_date, { month: 'short', day: 'numeric' })}</dt><dd className={tone(pctLost(start, now))}>{describePct(pctLost(start, now))}</dd></div>
-          <div><dt>Pounds</dt><dd className={tone(start - now)}>{describeLb(start - now)}</dd></div>
-          <div><dt>Latest weight</dt><dd>{now.toFixed(1)} lb</dd></div>
-        </dl>
+        {points.length === 0 ? (
+          <p>Your numbers and charts start with your first weigh-in.</p>
+        ) : (
+          <dl className="stats">
+            <div><dt>Since {formatDay(profile.start_date, { month: 'short', day: 'numeric' })}</dt><dd className={tone(pctLost(start, now))}>{describePct(pctLost(start, now))}</dd></div>
+            <div><dt>Pounds</dt><dd className={tone(start - now)}>{describeLb(start - now)}</dd></div>
+            <div><dt>Latest weight</dt><dd>{now.toFixed(1)} lb</dd></div>
+          </dl>
+        )}
 
         <h3>Weight (lb)</h3>
         <div className="toggle" role="group" aria-label="Show progress by">

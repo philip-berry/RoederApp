@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import type { CheckIn } from './progress';
+import { START, type CheckIn } from './progress';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -16,8 +16,9 @@ export type FamilyRow = {
   first_name: string;
   last_name: string;
   is_me: boolean;
-  pct_lost: number;
-  pct_lost_month: number;
+  pct_lost: number | null; // null until the first weigh-in that counts
+  pct_lost_january: number | null; // null until weighed in that month
+  pct_lost_february: number | null;
   weighed_in_this_week: boolean;
 };
 
@@ -27,9 +28,11 @@ export async function loadProfile(): Promise<Profile | null> {
     .select('id, start_date')
     .maybeSingle();
   if (error) throw error;
-  return data;
+  // Joining early doesn't start the clock early.
+  return data && { ...data, start_date: data.start_date < START ? START : data.start_date };
 }
 
+/** Only days that count: anything before the start stays saved but unused. */
 export async function loadCheckIns(): Promise<CheckIn[]> {
   const size = 1000; // Supabase caps a response at 1000 rows
   const all: CheckIn[] = [];
@@ -37,6 +40,7 @@ export async function loadCheckIns(): Promise<CheckIn[]> {
     const { data, error } = await supabase
       .from('check_ins')
       .select('check_date, weight_lb, note, weighed_at')
+      .gte('check_date', START)
       .order('check_date', { ascending: false })
       .range(from, from + size - 1);
     if (error) throw error;

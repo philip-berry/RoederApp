@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { User } from '@supabase/supabase-js';
+import { START } from './progress';
 import { messageOf, supabase } from './supabase';
 
 type Props = { today: string; user: User; onJoined: () => Promise<void>; onSignOut: () => void };
@@ -57,7 +58,11 @@ export function Join({ today, user, onJoined, onSignOut }: Props) {
         <label>
           Today’s weight (lb)
           <input required type="number" inputMode="decimal" min={50} max={999} step={0.1} value={weight} onChange={(e) => setWeight(e.target.value)} />
-          <small>Your starting point. Only you can see it.</small>
+          <small>
+            {today < START
+              ? 'Only you can see it. Your January 1 weigh-in will be your official starting weight.'
+              : 'Your starting point. Only you can see it.'}
+          </small>
         </label>
         {error && <p role="alert" className="error">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? 'One moment…' : 'Start tracking'}</button>
