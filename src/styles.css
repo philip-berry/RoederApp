@@ -73,6 +73,16 @@ main section + section { margin-top: 2.5rem; }
   .home .panel { grid-column: 2; grid-row: 1 / span 2; }
 }
 .choice { display: grid; grid-template-columns: 1fr 1fr; margin: 1rem 0 0; }
+a { color: var(--accent); font-weight: 600; text-underline-offset: 0.2em; }
+footer { display: flex; justify-content: center; gap: 1.5rem; max-width: 64rem; margin: 0 auto; padding: 0 1rem 2rem; }
+footer a { color: var(--ink-2); padding: 0.5rem; }
+.links a { padding: 0.5rem; }
+.prose { max-width: 42rem; display: grid; gap: 0.75rem; }
+.prose h2 { font-size: 1.25rem; margin-top: 1rem; }
+.prose ul { margin: 0; padding-left: 1.25rem; }
+.notice { max-width: 64rem; margin: 1rem auto 0; padding: 0 1rem; font-weight: 600; }
+button.danger { background: var(--error); border-color: var(--error); color: var(--bg); }
+button.danger:disabled { opacity: 0.5; }
 .step { color: var(--ink-2); font-weight: 600; }
 .sent { margin-top: 1rem; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }

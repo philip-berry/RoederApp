@@ -54,7 +54,7 @@ export function Mine({ today, profile, checkIns, due, onSaved }: Props) {
 
       <section>
         <h2>Your progress</h2>
-        <p className="lede">Only you can see this page.</p>
+        <p className="lede">Your family never sees this page.</p>
         {points.length === 0 ? (
           <p>Your numbers and charts start with your first weigh-in.</p>
         ) : (

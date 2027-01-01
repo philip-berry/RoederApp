@@ -94,6 +94,9 @@ export function AuthScreen() {
         {error && <p role="alert" className="error">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? 'One moment…' : ACTION[mode]}</button>
       </form>
+      {mode === 'up' && (
+        <p className="lede"><a href="#privacy" target="_blank">How we handle your data</a>, including who can see your weight.</p>
+      )}
       {mode === 'in' ? (
         <>
           <div className="links">

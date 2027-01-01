@@ -1,7 +1,7 @@
 begin;
-select plan(40);
+select plan(45);
 
-update public.families set join_code = 'TESTCODE01';
+update public.families set join_code = 'TESTCODE01' where name = 'Roeder family';
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
   ('00000000-0000-0000-0000-00000000000b', 'b@example.com'),
@@ -64,6 +64,17 @@ select pg_temp.act_as('a');
 select is((select count(*)::int from public.family_progress(current_date) where first_name = 'Dee'), 0, 'A does not see D');
 set local role anon;
 select throws_ok($$select public.create_family('X', 'X', 'X', 150, current_date)$$, '42501', null, 'anon cannot start a family');
+select throws_ok('select public.delete_account()', '42501', null, 'anon cannot delete');
+set local role authenticated;
+select pg_temp.act_as('d');
+select lives_ok('select public.delete_account()', 'D deletes own account');
+reset role;
+select is((select count(*)::int from auth.users where id = '00000000-0000-0000-0000-00000000000d')
+  + (select count(*)::int from public.check_ins where user_id = '00000000-0000-0000-0000-00000000000d')
+  + (select count(*)::int from public.profiles where first_name = 'Dee'), 0, 'login, profile and weights are gone');
+select is((select count(*)::int from public.families where name = 'The Smiths'), 0, 'empty family is gone');
+select is((select count(*)::int from public.profiles where first_name in ('Ann', 'Bob')), 2, 'everyone else is untouched');
+set local role anon;
 select throws_ok('select * from public.family_progress(current_date)', '42501', null, 'anon is blocked');
 select throws_ok('select * from public.check_ins', '42501', null, 'anon cannot read check-ins');
 reset role;

@@ -10,6 +10,7 @@ React + TypeScript (Vite) in the browser, Supabase for login and data.
 - **Tracking:** a daily check-in with optional weight, time of weigh-in and note, plus private charts of weight and weekly change.
 - **Competition:** starts January 1, 2027. Your first weigh-in from that day on is your starting weight; anything earlier doesn't count.
 - **Fridays, from January 1, 2027:** a weight is required. If you miss one, your next check-in requires it.
+- **Leaving:** anyone can delete their account, which erases their weigh-ins and notes. `src/Privacy.tsx` is the public privacy page; keep it true when you change what the app stores or who can see it.
 - **Joining:** anyone can create a login, but each family has its own private code and board. You either start a family or join one with its code, and no family can see another.
 
 The database enforces all of this, not just the screens. See `supabase/migrations`.

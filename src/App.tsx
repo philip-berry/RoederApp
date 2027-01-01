@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Header, type Tab } from './Header';
 import type { Session, User } from '@supabase/supabase-js';
 import { AuthScreen, NewPassword } from './Auth';
+import { DeleteAccount } from './DeleteAccount';
 import { Family } from './Family';
+import { Footer } from './Footer';
 import { Join } from './Join';
 import { Mine } from './Mine';
+import { Privacy } from './Privacy';
 import { toDay, weighInDue, type CheckIn } from './progress';
 import {
   configured, loadCheckIns, loadFamily, loadFamilyName, loadProfile, messageOf, supabase, type FamilyRow, type Profile,
@@ -13,6 +16,7 @@ import {
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [recovering, setRecovering] = useState(false);
+  const hash = useHash();
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
@@ -33,11 +37,26 @@ export function App() {
       </main>
     );
   }
+  if (hash === '#privacy') return <Privacy />;
   if (session === undefined) return <p className="loading">Loading…</p>;
-  if (!session) return <AuthScreen />;
+  if (!session) {
+    return (
+      <>
+        {hash === '#account-deleted' && <p role="status" className="notice">✓ Your account and everything in it has been deleted.</p>}
+        <AuthScreen />
+        <Footer />
+      </>
+    );
+  }
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
+  if (hash === '#delete-account') return <DeleteAccount email={session.user.email ?? 'your account'} />;
   // Keyed by user so one person's data never lingers for the next on a shared device.
-  return <Member key={session.user.id} user={session.user} />;
+  return (
+    <>
+      <Member key={session.user.id} user={session.user} />
+      <Footer signedIn />
+    </>
+  );
 }
 
 function Member({ user }: { user: User }) {
@@ -123,18 +142,24 @@ function Member({ user }: { user: User }) {
   );
 }
 
-/** The open tab lives in the address, so refresh and the back button work. */
-function useTab(): [Tab, (t: Tab) => void] {
-  const read = (): Tab => (window.location.hash === '#tracking' ? 'tracking' : 'dashboard');
-  const [tab, setTab] = useState(read);
+/** The open page lives in the address, so links, refresh and the back button work. */
+function useHash(): string {
+  const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
-    const sync = () => setTab(read());
+    const sync = () => {
+      setHash(window.location.hash);
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);
+  return hash;
+}
+
+function useTab(): [Tab, (t: Tab) => void] {
+  const tab = useHash() === '#tracking' ? 'tracking' : 'dashboard';
   const go = useCallback((t: Tab) => {
     window.location.hash = t;
-    window.scrollTo(0, 0);
   }, []);
   return [tab, go];
 }
